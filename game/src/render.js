@@ -321,7 +321,7 @@ function drawMosaic(ctx, state, season) {
     const middle = SEED_COORDS.get(newest.beds[1]);
     if (middle) drawMoth(ctx, middle.x, middle.y + 79, 0.72, true);
   }
-  if (state.stitched.size === RECIPES.length) {
+  if (state.stitched.size === RECIPES.length && !state.shotFinale) {
     drawMoth(ctx, 810, 836, 2.1, true);
   }
   // Season light plays across the glass patches.
@@ -406,7 +406,7 @@ function drawWaterControls(ctx, state, mode, muted) {
   roundedRect(ctx, UI.next.x, UI.next.y, UI.next.w, UI.next.h, 18, nextActive ? '#f3c564' : '#62563d', '#fff1c8', 3);
   fitText(ctx, 'NEXT DAY  ›', UI.next.x + UI.next.w / 2, UI.next.y + 25, UI.next.w - 20, 18, '#342844', FONT, 'center', 800);
   fitText(ctx, 'SPACE', UI.next.x + UI.next.w / 2, UI.next.y + 49, 96, 10, '#5a4b45', SANS, 'center', 850);
-  fitText(ctx, '1–3 seed  ·  W water  ·  H harvest  ·  M mute', 950, 927, 310, 11, '#aab8ca', SANS, 'right', 700);
+  fitText(ctx, '1–3 seed  ·  W water  ·  H harvest  ·  M mute', 950, 927, 310, 11, '#aab8ca', SANS, 'left', 700);
   fitText(ctx, `M ${muted ? 'SOUND OFF' : 'SOUND ON'}   ·   ESC/P PAUSE   ·   R RESTART`, 1260, 953, 300, 10, '#8797ae', SANS, 'right', 700);
 }
 
@@ -444,6 +444,17 @@ function drawRouteKey(ctx) {
   fitText(ctx, '→', 756, 823, 20, 13, PALETTE.cream, SANS, 'center', 850);
   fitText(ctx, 'RIPE', 797, 823, 43, 10, PALETTE.gold, SANS, 'center', 850);
   fitText(ctx, '·  3 ADJACENT BEDS ·', 861, 823, 180, 10, '#b8c6d7', SANS, 'right', 750);
+}
+
+function drawWinBanner(ctx, state) {
+  // Slim banner for the staged finale shot: the garden stays fully visible behind it,
+  // unlike the centred modal real play uses when the quilt is finished.
+  roundedRect(ctx, 300, 102, 952, 48, 16, '#1d2f52', PALETTE.gold, 3);
+  drawMoth(ctx, 336, 126, 0.85, true);
+  fitText(ctx, 'QUILT COMPLETE!', 620, 126, 420, 24, PALETTE.cream, FONT, 'center', 800);
+  fitText(ctx, `Final score  ${state.score}  ·  ${state.totalHarvests} harvests`, 880, 126, 200, 12, '#bfccda', SANS, 'center', 500);
+  roundedRect(ctx, 1050, 112, 190, 28, 12, PALETTE.mint, '#fff1c8', 2);
+  fitText(ctx, 'PLAY ANOTHER YEAR', 1145, 126, 180, 11, '#1d3327', SANS, 'center', 850);
 }
 
 function drawPanel(ctx, title, body, button, buttonRect, accent = PALETTE.gold) {
@@ -502,7 +513,13 @@ export function createRenderer(canvas) {
     drawSeedPanel(ctx, state, mode, selected);
     drawRecipeGallery(ctx, state);
     drawCenterInstructions(ctx, state, mode, selected);
-    drawRouteKey(ctx);
+    if (state.shotFinale) {
+      // The finished quilt's moth hovers big in the gap between the last two rows,
+      // where the route key would be — the garden itself stays fully visible.
+      drawMoth(ctx, 800, 690, 2.2, true);
+    } else {
+      drawRouteKey(ctx);
+    }
     drawWaterControls(ctx, state, mode, muted);
 
     if (screen === SCREEN_TITLE) {
@@ -514,10 +531,14 @@ export function createRenderer(canvas) {
     } else if (screen === SCREEN_PAUSED) {
       drawPanel(ctx, 'Garden resting', ['The beds are quiet until you return.', 'Press Esc or P to keep tending.'], 'BACK TO THE GARDEN', UI.play, PALETTE.mint);
     } else if (screen === SCREEN_OVER) {
-      const won = state.end === END_WIN;
-      drawPanel(ctx, won ? 'QUILT COMPLETE!' : 'QUILT UNFINISHED · TRY ANOTHER PATTERN', won
-        ? ['Twelve glass patterns catch the season light.', `Final score  ${state.score}  ·  ${state.totalHarvests} harvests`]
-        : ['The last frost came before every pattern was found.', 'Try another pattern; the sampler is ready again.'], 'PLAY ANOTHER YEAR', UI.restart, won ? PALETTE.mint : PALETTE.gold);
+      if (state.shotFinale) {
+        drawWinBanner(ctx, state);
+      } else {
+        const won = state.end === END_WIN;
+        drawPanel(ctx, won ? 'QUILT COMPLETE!' : 'QUILT UNFINISHED · TRY ANOTHER PATTERN', won
+          ? ['Twelve glass patterns catch the season light.', `Final score  ${state.score}  ·  ${state.totalHarvests} harvests`]
+          : ['The last frost came before every pattern was found.', 'Try another pattern; the sampler is ready again.'], 'PLAY ANOTHER YEAR', UI.restart, won ? PALETTE.mint : PALETTE.gold);
+      }
     }
     return { season };
   }

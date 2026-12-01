@@ -102,6 +102,12 @@ function advanceTo(world, day, targetStitches, targetHarvests, seed, holdLastUnt
       if (protectedBeds.has(bed.id) || bed.crop?.stage !== 2) continue;
       world.harvest(bed.id);
     }
+    // Leave one fresh sprout in the finished garden so the finale shows all four stages.
+    const empty = world.state.beds.find((bed) => !bed.crop);
+    if (empty) {
+      const type = ['buttonbean', 'bellroot', 'ribbonleaf'].find((id) => world.state.seeds[id] > 0);
+      if (type) world.plant(empty.id, type);
+    }
     finishRows(world, targetStitches, seed);
   } else {
     prepareDay(world, targetStitches, targetHarvests, seed);
@@ -196,6 +202,7 @@ export function stageShot(name, world, seed = 1) {
     advanceTo(world, 16, 12, 21, seed, true);
     // If the final recipe arrives on the last day, the ordinary win rule raises the banner.
     // The hooks only paint a completed result if the real play sequence actually earned it.
+    if (world.state.end === END_WIN) world.state.shotFinale = true;
     return { screen: world.state.end === END_WIN ? SCREEN_OVER : SCREEN_PLAY, message: 'Autopilot played through the final winter day.' };
   }
   return { screen: SCREEN_PLAY, message: '' };
